@@ -25,8 +25,10 @@ export default function Home({ latestPosts }: { latestPosts: LatestPost[] }) {
   const experienceYears = (() => {
     const startYear = 2018;
     const startMonth = 4;
+    const experienceEnd = new Date(2026, 8, 30);
     const now = new Date();
-    const totalMonths = (now.getFullYear() - startYear) * 12 + (now.getMonth() - startMonth);
+    const endDate = now < experienceEnd ? now : experienceEnd;
+    const totalMonths = (endDate.getFullYear() - startYear) * 12 + (endDate.getMonth() - startMonth);
 
     return (totalMonths / 12).toFixed(1);
   })();
