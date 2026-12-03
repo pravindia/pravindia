@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { tomorrow } from 'react-syntax-highlighter/dist/cjs/styles/prism';
@@ -6,10 +6,27 @@ import { tomorrow } from 'react-syntax-highlighter/dist/cjs/styles/prism';
 export const CodeBlock: React.FC<{ children: string; className?: string }> = ({ children, className }) => {
 	const match = /language-(\w+)/.exec(className || '');
 	const lang = match ? match[1] : '';
+	const code = String(children).replace(/\n$/, '');
+	const [isMounted, setIsMounted] = useState(false);
+
+	useEffect(() => {
+		setIsMounted(true);
+	}, []);
+
+	// Keep the server render and the first client render identical. The syntax
+	// highlighter can produce different <pre> markup across environments.
+	if (!isMounted) {
+		return (
+			<pre>
+				<code className={className}>{code}</code>
+			</pre>
+		);
+	}
+
 	return (
 		<>
-			<SyntaxHighlighter language={lang} style={tomorrow} >
-				{String(children).replace(/\n$/, '')}
+			<SyntaxHighlighter language={lang} style={tomorrow}>
+				{code}
 			</SyntaxHighlighter>
 		</>
 	);
@@ -55,8 +72,13 @@ export const MDXImage: React.FC<any> = (props) => {
 };
 
 const MDXComponents = {
-	pre: (props: any) => <div {...props} />, // handled by CodeBlock
-	code: (props: any) => <CodeBlock {...props} />,
+	// MDX renders fenced blocks as <pre><code>...</code></pre>. Pull the
+	// code element's props into CodeBlock so inline backticks stay inline.
+	pre: ({ children }: { children: React.ReactNode }) => {
+		const child = React.Children.only(children);
+		return React.isValidElement(child) ? <CodeBlock {...(child.props as any)} /> : <pre>{children}</pre>;
+	},
+	code: (props: any) => <code {...props} />,
 	img: (props: any) => <MDXImage {...props} />,
 	YouTube,
 };
